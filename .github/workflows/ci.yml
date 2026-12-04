@@ -108,7 +108,6 @@ jobs:
             meckagan/database:latest
             meckagan/database:${{ github.sha }}
             meckagan/database:${{ github.ref_name }}
-
   # ==========================================================
   # STAGE 3: DEPLOY TO LOCAL KUBERNETES
   # ==========================================================
@@ -117,7 +116,7 @@ jobs:
     needs: [test, deploy-to-dockerhub]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: [self-hosted, Windows, X64]
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     steps:
       - name: Verify Kubernetes Context
@@ -130,51 +129,74 @@ jobs:
             throw "Wrong Kubernetes context!"
           }
 
-      # Download images directly into Kubernetes containerd
-      - name: Pre-pull Images into Kubernetes Node
+      - name: Pull and Import Images into Kubernetes
         shell: powershell
         run: |
+          $sha = "${{ github.sha }}"
+
           $images = @(
-            "docker.io/meckagan/backend:${{ github.sha }}",
-            "docker.io/meckagan/frontend:${{ github.sha }}"
+            @{
+              Name = "backend"
+              Image = "meckagan/backend:$sha"
+              Archive = "backend-image.tar"
+            },
+            @{
+              Name = "frontend"
+              Image = "meckagan/frontend:$sha"
+              Archive = "frontend-image.tar"
+            }
           )
 
-          foreach ($image in $images) {
-            $success = $false
+          foreach ($item in $images) {
+            Write-Host "Pulling $($item.Image)..."
 
-            for ($attempt = 1; $attempt -le 3; $attempt++) {
-              Write-Host "Pulling $image (attempt $attempt/3)"
+            docker pull $item.Image
 
-              docker exec desktop-control-plane crictl pull $image
-
-              if ($LASTEXITCODE -eq 0) {
-                $success = $true
-                Write-Host "Successfully pulled $image"
-                break
-              }
-
-              Write-Warning "Pull failed. Retrying in 10 seconds..."
-              Start-Sleep -Seconds 10
+            if ($LASTEXITCODE -ne 0) {
+              throw "Docker pull failed: $($item.Image)"
             }
 
-            if (-not $success) {
-              throw "Failed to pull $image after 3 attempts."
+            Write-Host "Saving $($item.Image)..."
+
+            docker save -o $item.Archive $item.Image
+
+            if ($LASTEXITCODE -ne 0) {
+              throw "Docker save failed: $($item.Image)"
             }
+
+            Write-Host "Importing $($item.Image) into Kubernetes containerd..."
+
+            $archivePath = Join-Path (Get-Location).Path $item.Archive
+
+            cmd /c "docker exec -i desktop-control-plane ctr -n k8s.io images import - < `"$archivePath`""
+
+            if ($LASTEXITCODE -ne 0) {
+              throw "Containerd import failed: $($item.Image)"
+            }
+
+            Remove-Item $item.Archive -Force
+
+            Write-Host "Successfully imported $($item.Image)"
           }
 
-      # Deploy Backend
       - name: Deploy Backend
         shell: powershell
         run: |
           kubectl set image deployment/backend backend=meckagan/backend:${{ github.sha }} -n kosmate
 
-      # Deploy Frontend
+          if ($LASTEXITCODE -ne 0) {
+            throw "Backend deployment update failed!"
+          }
+
       - name: Deploy Frontend
         shell: powershell
         run: |
           kubectl set image deployment/frontend frontend=meckagan/frontend:${{ github.sha }} -n kosmate
 
-      # Verify Kubernetes Rollout
+          if ($LASTEXITCODE -ne 0) {
+            throw "Frontend deployment update failed!"
+          }
+
       - name: Verify Kubernetes Rollout
         shell: powershell
         run: |
