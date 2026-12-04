@@ -1,0 +1,23 @@
+name: Test Self Hosted Runner
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-runner:
+    runs-on: self-hosted
+    steps:
+      - name: Check Windows Runner
+        run: |
+          hostname
+          whoami
+
+      - name: Check kubectl
+        run: |
+          kubectl version --client
+          kubectl config current-context
+          kubectl get nodes
+          kubectl get pods -n kosmate
