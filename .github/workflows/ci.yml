@@ -108,3 +108,42 @@ jobs:
             meckagan/database:latest
             meckagan/database:${{ github.sha }}
             meckagan/database:${{ github.ref_name }}
+
+
+
+  # ==========================================================
+  # STAGE 3: DEPLOY TO LOCAL KUBERNETES
+  # ==========================================================
+  deploy-to-kubernetes:
+    name: Deploy to Kubernetes
+    needs: [test, deploy-to-dockerhub]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, Windows, X64]
+    timeout-minutes: 10
+
+    steps:
+      - name: Verify Kubernetes Context
+        shell: powershell
+        run: |
+          $context = kubectl config current-context
+          Write-Host "Kubernetes Context: $context"
+          if ($context.Trim() -ne "docker-desktop") {
+            throw "Wrong Kubernetes context!"
+          }
+
+      - name: Deploy Backend
+        shell: powershell
+        run: |
+          kubectl set image deployment/backend backend=meckagan/backend:${{ github.sha }} -n kosmate
+
+      - name: Deploy Frontend
+        shell: powershell
+        run: |
+          kubectl set image deployment/frontend frontend=meckagan/frontend:${{ github.sha }} -n kosmate
+
+      - name: Verify Kubernetes Rollout
+        shell: powershell
+        run: |
+          kubectl rollout status deployment/backend -n kosmate --timeout=180s
+          kubectl rollout status deployment/frontend -n kosmate --timeout=180s
+          kubectl get deployments -n kosmate
