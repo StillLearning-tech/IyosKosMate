@@ -7,3 +7,9 @@ dist/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Docker image archives
+*.tar
+
+# Kubernetes secrets
+k8s/database/database-secret.yaml
