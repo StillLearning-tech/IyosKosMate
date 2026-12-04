@@ -109,8 +109,6 @@ jobs:
             meckagan/database:${{ github.sha }}
             meckagan/database:${{ github.ref_name }}
 
-
-
   # ==========================================================
   # STAGE 3: DEPLOY TO LOCAL KUBERNETES
   # ==========================================================
@@ -119,7 +117,7 @@ jobs:
     needs: [test, deploy-to-dockerhub]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: [self-hosted, Windows, X64]
-    timeout-minutes: 10
+    timeout-minutes: 15
 
     steps:
       - name: Verify Kubernetes Context
@@ -127,23 +125,69 @@ jobs:
         run: |
           $context = kubectl config current-context
           Write-Host "Kubernetes Context: $context"
+
           if ($context.Trim() -ne "docker-desktop") {
             throw "Wrong Kubernetes context!"
           }
 
+      # Download images directly into Kubernetes containerd
+      - name: Pre-pull Images into Kubernetes Node
+        shell: powershell
+        run: |
+          $images = @(
+            "docker.io/meckagan/backend:${{ github.sha }}",
+            "docker.io/meckagan/frontend:${{ github.sha }}"
+          )
+
+          foreach ($image in $images) {
+            $success = $false
+
+            for ($attempt = 1; $attempt -le 3; $attempt++) {
+              Write-Host "Pulling $image (attempt $attempt/3)"
+
+              docker exec desktop-control-plane crictl pull $image
+
+              if ($LASTEXITCODE -eq 0) {
+                $success = $true
+                Write-Host "Successfully pulled $image"
+                break
+              }
+
+              Write-Warning "Pull failed. Retrying in 10 seconds..."
+              Start-Sleep -Seconds 10
+            }
+
+            if (-not $success) {
+              throw "Failed to pull $image after 3 attempts."
+            }
+          }
+
+      # Deploy Backend
       - name: Deploy Backend
         shell: powershell
         run: |
           kubectl set image deployment/backend backend=meckagan/backend:${{ github.sha }} -n kosmate
 
+      # Deploy Frontend
       - name: Deploy Frontend
         shell: powershell
         run: |
           kubectl set image deployment/frontend frontend=meckagan/frontend:${{ github.sha }} -n kosmate
 
+      # Verify Kubernetes Rollout
       - name: Verify Kubernetes Rollout
         shell: powershell
         run: |
           kubectl rollout status deployment/backend -n kosmate --timeout=180s
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Backend rollout failed!"
+          }
+
           kubectl rollout status deployment/frontend -n kosmate --timeout=180s
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Frontend rollout failed!"
+          }
+
           kubectl get deployments -n kosmate
