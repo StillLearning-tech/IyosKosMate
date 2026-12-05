@@ -1,0 +1,22 @@
+replicas: 1
+
+image:
+  tag: "13.3.2"
+  pullPolicy: IfNotPresent
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+persistence:
+  enabled: false
+
+service:
+  type: ClusterIP
+
+admin:
+  existingSecret: ""
