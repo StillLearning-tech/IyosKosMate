@@ -1,9 +1,11 @@
 apiVersion: apps/v1
-kind: Deployment
+kind: StatefulSet
 metadata:
   name: backend
   namespace: kosmate
 spec:
+  serviceName: backend-headless
+  podManagementPolicy: Parallel
   replicas: 2
   selector:
     matchLabels:
@@ -12,22 +14,38 @@ spec:
     metadata:
       labels:
         app: backend
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "5000"
+        prometheus.io/path: "/metrics"
     spec:
       containers:
         - name: backend
-          image: meckagan/backend:latest
+          image: kosmate-backend:latest
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 5000
+              name: http
           env:
             - name: NODE_ENV
               value: "production"
             - name: PORT
               value: "5000"
+            # Koneksi langsung menggunakan Pod DNS PostgreSQL di CoreDNS Kubernetes
             - name: DB_HOST
-              value: "postgres-service"
+              value: "postgres-0.postgres-headless.kosmate.svc.cluster.local"
             - name: DB_PORT
               value: "5432"
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: POD_DNS_DOMAIN
+              value: "backend-headless.kosmate.svc.cluster.local"
             - name: DB_NAME
               valueFrom:
                 secretKeyRef:
@@ -47,7 +65,7 @@ spec:
             httpGet:
               path: /ready
               port: 5000
-            initialDelaySeconds: 10
+            initialDelaySeconds: 8
             periodSeconds: 5
           livenessProbe:
             httpGet:

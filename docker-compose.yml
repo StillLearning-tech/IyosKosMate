@@ -6,7 +6,7 @@ services:
     build:
       context: ./database
       dockerfile: Dockerfile
-    image: meckagan/database:latest
+    image: kosmate-database:latest
     container_name: kosmate-db
     restart: unless-stopped
     environment:
@@ -33,7 +33,7 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    image: meckagan/backend:latest
+    image: kosmate-backend:latest
     container_name: kosmate-backend
     restart: unless-stopped
     environment:
@@ -65,7 +65,7 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    image: meckagan/frontend:latest
+    image: kosmate-frontend:latest
     container_name: kosmate-frontend
     restart: unless-stopped
     ports:

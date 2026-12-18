@@ -6,11 +6,11 @@ Dokumen ini berisi rangkuman lengkap seluruh perintah **Kubernetes (`kubectl`)**
 
 ## 🗺️ Ringkasan Cepat Arsitektur & Resource Cluster
 
-| Komponen | Namespace | Nama Resource | Port Cluster | Akses Lokal (Port-Forward) |
+| Komponen | Namespace | Nama Resource & Pod DNS | Port Cluster | Akses Lokal (Port-Forward) |
 | :--- | :--- | :--- | :--- | :--- |
-| **Frontend (React + Nginx)** | `kosmate` | `deployment/frontend`, `svc/frontend` | `80` | Via Traefik: `http://localhost:8081` |
-| **Backend (Node.js Express)** | `kosmate` | `deployment/backend`, `svc/backend` | `5000` | Via Traefik: `http://localhost:8081/api/*` |
-| **Database (PostgreSQL 16)** | `kosmate` | `deployment/postgres`, `svc/postgres-service` | `5432` | `kubectl port-forward svc/postgres-service 5432:5432 -n kosmate` |
+| **Frontend (React + Nginx)** | `kosmate` | `statefulset/frontend` (`frontend-0`, `frontend-1`), `svc/frontend-headless`, `svc/frontend` (`frontend.kosmate.svc.cluster.local`) | `80` | Via Traefik: `http://localhost:8081` |
+| **Backend (Node.js Express)** | `kosmate` | `statefulset/backend` (`backend-0`..`backend-4`), `svc/backend-headless`, `svc/backend` (`backend.kosmate.svc.cluster.local`) | `5000` | Via Traefik: `http://localhost:8081/api/*` |
+| **Database (PostgreSQL 16)** | `kosmate` | `statefulset/postgres` (`postgres-0.postgres-headless.kosmate.svc.cluster.local`), `svc/postgres-service` | `5432` | `kubectl port-forward svc/postgres-service 5432:5432 -n kosmate` |
 | **HPA Backend** | `kosmate` | `hpa/backend-hpa` | Min 2 / Max 5 | Target CPU `50%` |
 | **Load Generator** | `kosmate` | `deployment/load-generator` | — | Default `0` replika |
 | **Ingress** | `kosmate` | `ingress/kosmate-ingress` | `80` | Class: `traefik` |
@@ -162,7 +162,13 @@ kubectl delete pods -l app=postgres -n kosmate
 
 ## 3. 🚀 Deploy, Update, Rollout, & Rollback di Kubernetes
 
-### Deploy / Sync Semua Manifest di Folder `k8s/`
+### Deploy Otomatis (Alur `Developer -> Kubernetes -> Local Docker Runtime`)
+```powershell
+# Satu perintah otomatis: Cek K8s -> Build image via Docker lokal -> Import ke node K8s -> Apply StatefulSet & Pod DNS
+.\deploy-k8s.ps1
+```
+
+### Deploy / Sync Semua Manifest di Folder `k8s/` Secara Manual
 ```powershell
 # Apply seluruh manifest KosMate sekaligus
 kubectl apply -f k8s/namespace.yaml -f k8s/database/ -f k8s/backend/ -f k8s/frontend/ -f k8s/ingress.yaml
@@ -175,44 +181,51 @@ kubectl apply -f k8s/frontend/
 kubectl apply -f k8s/ingress.yaml
 ```
 
-### Import Image Docker Lokal ke Kubernetes (`desktop-control-plane` containerd)
-Karena `imagePullPolicy: IfNotPresent` digunakan pada cluster Docker Desktop (`containerd`), perintah ini dipakai saat ingin memasukkan image hasil build lokal ke Kubernetes (sama seperti di `.github/workflows/ci.yml`):
+### Build & Register Image Lokal ke Node Kubernetes (`desktop-control-plane` containerd — Tanpa Docker Hub)
 ```powershell
-# 1. Build image (contoh backend)
-docker build -t meckagan/backend:latest ./backend
+# 1. Build image lokal
+docker build -t kosmate-backend:latest ./backend
 
-# 2. Simpan menjadi file .tar
-docker save -o backend-image.tar meckagan/backend:latest
+# 2. Simpan menjadi file .tar sementara
+docker save -o backend-image.tar kosmate-backend:latest
 
-# 3. Import ke containerd Kubernetes
+# 3. Daftarkan langsung ke containerd Node Kubernetes
 cmd /c 'docker exec -i desktop-control-plane ctr -n k8s.io images import - < "backend-image.tar"'
 
-# Cek apakah image sudah masuk di containerd Kubernetes
-docker exec desktop-control-plane ctr -n k8s.io images ls | Select-String "meckagan"
+# Cek apakah image sudah terdaftar di containerd Kubernetes
+docker exec desktop-control-plane ctr -n k8s.io images ls | Select-String "kosmate"
 ```
 
-### Update Image, Restart, Status Rollout, & Rollback
+### Verifikasi Resolusi DNS Pod (`CoreDNS` & `Headless Service`)
 ```powershell
-# Update image deployment ke tag baru
-kubectl set image deployment/backend backend=meckagan/backend:latest -n kosmate
-kubectl set image deployment/frontend frontend=meckagan/frontend:latest -n kosmate
+# Cek DNS individual Pod PostgreSQL, Backend, dan Frontend dari dalam cluster
+kubectl exec -it backend-0 -n kosmate -- nslookup postgres-0.postgres-headless.kosmate.svc.cluster.local
+kubectl exec -it frontend-0 -n kosmate -- nslookup backend-0.backend-headless.kosmate.svc.cluster.local
+kubectl exec -it frontend-0 -n kosmate -- nslookup backend.kosmate.svc.cluster.local
+```
 
-# Restart deployment (rolling restart tanpa downtime)
-kubectl rollout restart deployment/backend -n kosmate
-kubectl rollout restart deployment/frontend -n kosmate
+### Update Image, Restart, Status Rollout, & Rollback StatefulSet
+```powershell
+# Update image StatefulSet ke tag baru
+kubectl set image statefulset/backend backend=kosmate-backend:latest -n kosmate
+kubectl set image statefulset/frontend frontend=kosmate-frontend:latest -n kosmate
+
+# Restart StatefulSet (rolling restart tanpa downtime)
+kubectl rollout restart statefulset/backend -n kosmate
+kubectl rollout restart statefulset/frontend -n kosmate
 
 # Pantau proses rollout sampai selesai
-kubectl rollout status deployment/backend -n kosmate --timeout=120s
-kubectl rollout status deployment/frontend -n kosmate --timeout=120s
+kubectl rollout status statefulset/backend -n kosmate --timeout=120s
+kubectl rollout status statefulset/frontend -n kosmate --timeout=120s
 
-# Lihat riwayat revisi deployment
-kubectl rollout history deployment/backend -n kosmate
+# Lihat riwayat revisi StatefulSet
+kubectl rollout history statefulset/backend -n kosmate
 
 # Rollback ke versi sebelumnya jika versi baru bermasalah
-kubectl rollout undo deployment/backend -n kosmate
+kubectl rollout undo statefulset/backend -n kosmate
 
 # Rollback ke nomor revisi tertentu
-kubectl rollout undo deployment/backend --to-revision=1 -n kosmate
+kubectl rollout undo statefulset/backend --to-revision=1 -n kosmate
 ```
 
 ### Menghapus Resource KosMate
@@ -243,11 +256,14 @@ kubectl port-forward service/traefik 8081:80 -n traefik
 # Cek halaman frontend (harus 200 OK)
 curl.exe -i http://localhost:8081/
 
-# Cek Liveness Probe backend
+# Cek Liveness Probe backend (menampilkan nama Pod & Pod DNS yang melayani!)
 curl.exe http://localhost:8081/health
 
-# Cek Readiness Probe backend (cek koneksi ke PostgreSQL)
+# Cek Readiness Probe backend (menampilkan status koneksi & Pod DNS PostgreSQL!)
 curl.exe http://localhost:8081/ready
+
+# Cek Prometheus Metrics aplikasi KosMate
+curl.exe http://localhost:8081/metrics
 
 # Cek data API Dashboard Stats
 curl.exe http://localhost:8081/api/dashboard/stats
@@ -312,9 +328,9 @@ kubectl scale deployment/load-generator --replicas=3 -n kosmate
 # Hentikan generator beban
 kubectl scale deployment/load-generator --replicas=0 -n kosmate
 
-# Scaling manual deployment frontend atau backend
-kubectl scale deployment/frontend --replicas=3 -n kosmate
-kubectl scale deployment/backend --replicas=2 -n kosmate
+# Scaling manual StatefulSet frontend atau backend
+kubectl scale statefulset/frontend --replicas=3 -n kosmate
+kubectl scale statefulset/backend --replicas=2 -n kosmate
 ```
 
 ---
@@ -366,8 +382,11 @@ kubectl port-forward service/prometheus-server 9090:80 -n monitoring
 # 1. Total pod yang sedang Running di namespace kosmate
 count(kube_pod_status_phase{namespace="kosmate", phase="Running"} == 1)
 
-# 2. Jumlah replika aktif per Deployment di namespace kosmate
-kube_deployment_status_replicas_available{namespace="kosmate"}
+# 2. Jumlah replika Ready per StatefulSet di namespace kosmate
+kube_statefulset_status_replicas_ready{namespace="kosmate"}
+
+# 2b. Total HTTP Request per Pod DNS dari endpoint /metrics aplikasi KosMate
+kosmate_http_requests_total
 
 # 3. Jumlah restart container per pod di namespace kosmate
 kube_pod_container_status_restarts_total{namespace="kosmate"}
@@ -438,20 +457,17 @@ kubectl get endpoints -n kosmate
 
 ### Masuk ke Shell Container (`exec`)
 ```powershell
-# Masuk shell container backend (Alpine sh)
-$backendPod = kubectl get pods -n kosmate -l app=backend -o jsonpath="{.items[0].metadata.name}"
-kubectl exec -it $backendPod -n kosmate -- sh
+# Masuk shell container backend-0 (Alpine sh)
+kubectl exec -it backend-0 -n kosmate -- sh
 
-# Cek koneksi dari dalam pod frontend ke backend
-$frontendPod = kubectl get pods -n kosmate -l app=frontend -o jsonpath="{.items[0].metadata.name}"
-kubectl exec -it $frontendPod -n kosmate -- wget -qO- http://backend:5000/health
+# Cek koneksi via CoreDNS FQDN dari dalam pod frontend-0 ke backend
+kubectl exec -it frontend-0 -n kosmate -- wget -qO- http://backend.kosmate.svc.cluster.local:5000/health
 ```
 
-### Masuk ke Database PostgreSQL di Kubernetes (`psql`)
+### Masuk ke Database PostgreSQL di Kubernetes (`psql` pada `postgres-0`)
 ```powershell
-# Buka sesi psql interaktif langsung di pod PostgreSQL
-$pgPod = kubectl get pods -n kosmate -l app=postgres -o jsonpath="{.items[0].metadata.name}"
-kubectl exec -it $pgPod -n kosmate -- psql -U kosmate -d kosmate_db
+# Buka sesi psql interaktif langsung di pod postgres-0
+kubectl exec -it postgres-0 -n kosmate -- psql -U kosmate -d kosmate_db
 ```
 Perintah berguna di dalam `psql`:
 ```sql
@@ -470,8 +486,7 @@ SELECT * FROM maintenance;
 
 Atau jalankan query langsung tanpa masuk shell interaktif:
 ```powershell
-$pgPod = kubectl get pods -n kosmate -l app=postgres -o jsonpath="{.items[0].metadata.name}"
-kubectl exec $pgPod -n kosmate -- psql -U kosmate -d kosmate_db -c "SELECT id, nomor_kamar, tipe, harga_bulanan, status FROM kamar;"
+kubectl exec postgres-0 -n kosmate -- psql -U kosmate -d kosmate_db -c "SELECT id, nomor_kamar, tipe, harga, status FROM kamar;"
 ```
 
 ---
@@ -506,34 +521,24 @@ docker compose down
 docker compose down -v
 ```
 
-### Perintah Docker Image & Registry (`meckagan/*`)
+### Perintah Docker Image Lokal (`kosmate-*` — Tanpa Docker Hub)
 ```powershell
 # Lihat daftar image lokal
 docker images
 
-# Build manual & push ke Docker Hub
-docker build -t meckagan/backend:latest ./backend
-docker build -t meckagan/frontend:latest ./frontend
-docker build -t meckagan/database:latest ./database
-
-docker login
-docker push meckagan/backend:latest
-docker push meckagan/frontend:latest
-docker push meckagan/database:latest
-
-# Load file backup .tar yang ada di repo ke Docker lokal
-docker load -i kosmate-backend-v1.tar
-docker load -i kosmate-frontend-v1.tar
+# Build image lokal
+docker build -t kosmate-backend:latest ./backend
+docker build -t kosmate-frontend:latest ./frontend
+docker build -t kosmate-database:latest ./database
 ```
 
 ---
 
-## 9. ⚙️ CI/CD & Automated Testing Lokal
+## 9. ⚙️ CI/CD & Automated Testing Lokal (`Developer -> Kubernetes -> Docker`)
 
-Alur otomatis di `.github/workflows/ci.yml`:
-1. **Stage 1 (`test`)**: Validasi `docker compose config`, jalankan `npm test` di `backend` & `frontend`, lalu build `frontend`.
-2. **Stage 2 (`deploy-to-dockerhub`)**: Build & push image `meckagan/backend`, `meckagan/frontend`, dan `meckagan/database` ke Docker Hub saat push ke `main`/`master`.
-3. **Stage 3 (`deploy-to-kubernetes`)**: Self-hosted Windows runner menarik image terbaru, mengimpornya ke `containerd` `desktop-control-plane`, lalu memperbarui deployment di namespace `kosmate`.
+Alur otomatis di `.github/workflows/ci.yml` (tanpa perantara Docker Hub):
+1. **Stage 1 (`test`)**: Validasi `docker compose config`, jalankan `npm test` di `backend` & `frontend`, lalu verifikasi `npm run build` pada `frontend`.
+2. **Stage 2 (`deploy-to-kubernetes`)**: Self-hosted Windows runner memverifikasi koneksi API Kubernetes (`docker-desktop`), membangun image `kosmate-backend:<sha>` & `kosmate-frontend:<sha>` menggunakan Docker Engine lokal pada host klaster, mendaftarkannya langsung ke `containerd` Node Kubernetes (`desktop-control-plane`), menerapkan seluruh manifest StatefulSet & Pod DNS di `k8s/`, serta memverifikasi *zero-downtime rolling update*.
 
 ### Menjalankan Test Lokal Sebelum Push ke GitHub
 ```powershell
@@ -545,6 +550,20 @@ Push-Location frontend; npm ci; npm test; npm run build; Pop-Location
 
 # Validasi Docker Compose
 docker compose config
+```
+
+### Menyalakan Self-Hosted Runner di Windows (`C:\actions-runner`)
+```powershell
+# Cara 1: Jalankan secara interaktif di terminal PowerShell / CMD
+cd C:\actions-runner
+.\run.cmd
+# (Tunggu sampai muncul tulisan: "Connected to GitHub" dan "Listening for Jobs")
+
+# Cara 2 (Opsional): Pasang sebagai Windows Service agar otomatis menyala saat laptop hidup
+# (Buka PowerShell -> Run as Administrator)
+cd C:\actions-runner
+.\svc.cmd install
+.\svc.cmd start
 ```
 
 ### Trigger Manual Test Self-Hosted Runner

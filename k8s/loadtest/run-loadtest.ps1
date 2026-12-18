@@ -47,8 +47,9 @@ try {
         Write-Host "`n--- Kondisi HPA ---"
         kubectl -n $namespace get hpa $hpa
 
-        Write-Host "`n--- Replika Backend ---"
-        kubectl -n $namespace get deployment $backend
+        Write-Host "`n--- Replika StatefulSet Backend (Pod DNS) ---"
+        kubectl -n $namespace get statefulset $backend
+        kubectl -n $namespace get pods -l app=backend -o wide
     }
 }
 finally {
@@ -57,4 +58,4 @@ finally {
     Write-Host "Generator diatur kembali ke 0."
 }
 
-Write-Host "`nPengujian selesai. Pantau HPA sampai backend kembali ke 2 replika."
+Write-Host "`nPengujian selesai. Pantau HPA sampai StatefulSet backend kembali ke 2 replika (backend-0 & backend-1)."

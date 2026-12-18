@@ -1,9 +1,11 @@
 apiVersion: apps/v1
-kind: Deployment
+kind: StatefulSet
 metadata:
   name: frontend
   namespace: kosmate
 spec:
+  serviceName: frontend-headless
+  podManagementPolicy: Parallel
   replicas: 2
   selector:
     matchLabels:
@@ -15,10 +17,19 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: meckagan/frontend:latest
+          image: kosmate-frontend:latest
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 80
+              name: http
+          env:
+            # Menggunakan Full Kubernetes CoreDNS (FQDN) menuju Service Backend
+            - name: BACKEND_UPSTREAM
+              value: "backend.kosmate.svc.cluster.local:5000"
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
           readinessProbe:
             httpGet:
               path: /

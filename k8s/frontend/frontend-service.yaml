@@ -1,3 +1,22 @@
+# Headless Service untuk memberikan identitas DNS individual pada setiap Pod Frontend:
+# frontend-0.frontend-headless.kosmate.svc.cluster.local, frontend-1.frontend-headless.kosmate.svc.cluster.local
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-headless
+  namespace: kosmate
+spec:
+  clusterIP: None
+  selector:
+    app: frontend
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80
+      protocol: TCP
+---
+# ClusterIP Service untuk akses dari Traefik Ingress via CoreDNS FQDN:
+# frontend.kosmate.svc.cluster.local
 apiVersion: v1
 kind: Service
 metadata:
@@ -8,6 +27,7 @@ spec:
   selector:
     app: frontend
   ports:
-    - port: 80
+    - name: http
+      port: 80
       targetPort: 80
       protocol: TCP

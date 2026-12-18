@@ -1,4 +1,4 @@
-name: KosMate CI/CD Pipeline
+name: KosMate Kubernetes CI/CD Pipeline
 
 on:
   push:
@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   # ==========================================================
-  # STAGE 1: AUTOMATED TESTING & VALIDATION
+  # STAGE 1: AUTOMATED TESTING & CODE VALIDATION
   # ==========================================================
   test:
     name: Run Automated Tests
@@ -52,164 +52,119 @@ jobs:
           npm run build
 
   # ==========================================================
-  # STAGE 2: BUILD & PUSH TO DOCKER HUB
-  # ==========================================================
-  deploy-to-dockerhub:
-    name: Build & Push Images to Docker Hub
-    needs: test
-    if: github.event_name == 'push'
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout Source Code
-        uses: actions/checkout@v4
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Login to Docker Hub
-        uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-      # 1. Build and Push Backend Image
-      - name: Build & Push Backend Image
-        uses: docker/build-push-action@v6
-        with:
-          context: ./backend
-          file: ./backend/Dockerfile
-          push: true
-          tags: |
-            meckagan/backend:latest
-            meckagan/backend:${{ github.sha }}
-            meckagan/backend:${{ github.ref_name }}
-
-      # 2. Build and Push Frontend Image
-      - name: Build & Push Frontend Image
-        uses: docker/build-push-action@v6
-        with:
-          context: ./frontend
-          file: ./frontend/Dockerfile
-          push: true
-          tags: |
-            meckagan/frontend:latest
-            meckagan/frontend:${{ github.sha }}
-            meckagan/frontend:${{ github.ref_name }}
-
-      # 3. Build and Push Database Image
-      - name: Build & Push Database Image
-        uses: docker/build-push-action@v6
-        with:
-          context: ./database
-          file: ./database/Dockerfile
-          push: true
-          tags: |
-            meckagan/database:latest
-            meckagan/database:${{ github.sha }}
-            meckagan/database:${{ github.ref_name }}
-  # ==========================================================
-  # STAGE 3: DEPLOY TO LOCAL KUBERNETES
+  # STAGE 2: DEVELOPER -> KUBERNETES -> DOCKER RUNTIME DEPLOY
+  # (Tanpa perantara Docker Hub eksternal)
   # ==========================================================
   deploy-to-kubernetes:
-    name: Deploy to Kubernetes
-    needs: [test, deploy-to-dockerhub]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    name: Deploy via Kubernetes & Local Docker Runtime
+    needs: test
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
     runs-on: [self-hosted, Windows, X64]
     timeout-minutes: 20
 
     steps:
-      - name: Verify Kubernetes Context
+      - name: Checkout Developer Source Code
+        uses: actions/checkout@v4
+
+      - name: 1. Developer -> Kubernetes API Verification
         shell: powershell
         run: |
           $context = kubectl config current-context
-          Write-Host "Kubernetes Context: $context"
+          Write-Host "Active Kubernetes Context: $context"
 
           if ($context.Trim() -ne "docker-desktop") {
-            throw "Wrong Kubernetes context!"
+            throw "Wrong Kubernetes context! Expected 'docker-desktop', got '$context'."
           }
 
-      - name: Pull and Import Images into Kubernetes
+          kubectl get nodes -o wide
+
+      - name: 2. Kubernetes Node -> Build & Register Images via Local Docker Runtime
         shell: powershell
         run: |
-          $sha = "${{ github.sha }}"
+          $sha = "${{ github.sha }}".Substring(0, 7)
 
-          $images = @(
+          $services = @(
             @{
-              Name = "backend"
-              Image = "meckagan/backend:$sha"
-              Archive = "backend-image.tar"
+              Name    = "backend"
+              Context = "./backend"
+              TagSha  = "kosmate-backend:$sha"
+              TagLat  = "kosmate-backend:latest"
+              Archive = "kosmate-backend-$sha.tar"
             },
             @{
-              Name = "frontend"
-              Image = "meckagan/frontend:$sha"
-              Archive = "frontend-image.tar"
+              Name    = "frontend"
+              Context = "./frontend"
+              TagSha  = "kosmate-frontend:$sha"
+              TagLat  = "kosmate-frontend:latest"
+              Archive = "kosmate-frontend-$sha.tar"
             }
           )
 
-          foreach ($item in $images) {
-            Write-Host "Pulling $($item.Image)..."
-
-            docker pull $item.Image
-
+          foreach ($svc in $services) {
+            Write-Host "Building $($svc.TagSha) directly on Kubernetes host Docker Engine..."
+            docker build -t $svc.TagSha -t $svc.TagLat $svc.Context
             if ($LASTEXITCODE -ne 0) {
-              throw "Docker pull failed: $($item.Image)"
+              throw "Local Docker build failed for $($svc.Name)"
             }
 
-            Write-Host "Saving $($item.Image)..."
-
-            docker save -o $item.Archive $item.Image
-
+            docker save -o $svc.Archive $svc.TagSha $svc.TagLat
             if ($LASTEXITCODE -ne 0) {
-              throw "Docker save failed: $($item.Image)"
+              throw "Failed exporting archive for $($svc.Name)"
             }
 
-            Write-Host "Importing $($item.Image) into Kubernetes containerd..."
-
-            $archivePath = Join-Path (Get-Location).Path $item.Archive
-
-            cmd /c "docker exec -i desktop-control-plane ctr -n k8s.io images import - < `"$archivePath`""
-
+            Write-Host "Registering $($svc.TagSha) into Kubernetes Node containerd (k8s.io)..."
+            docker cp $svc.Archive "desktop-control-plane:/var/tmp/$($svc.Archive)"
             if ($LASTEXITCODE -ne 0) {
-              throw "Containerd import failed: $($item.Image)"
+              throw "Failed copying archive to Kubernetes node for $($svc.Name)"
             }
+            docker exec desktop-control-plane ctr -n k8s.io images import "/var/tmp/$($svc.Archive)"
+            if ($LASTEXITCODE -ne 0) {
+              throw "Kubernetes node runtime import failed for $($svc.Name)"
+            }
+            docker exec desktop-control-plane rm -f "/var/tmp/$($svc.Archive)"
 
-            Remove-Item $item.Archive -Force
-
-            Write-Host "Successfully imported $($item.Image)"
+            Remove-Item $svc.Archive -Force -ErrorAction SilentlyContinue
           }
 
-      - name: Deploy Backend
+      - name: 3. Apply Declarative Kubernetes Manifests (StatefulSet & Pod DNS)
         shell: powershell
         run: |
-          kubectl set image deployment/backend backend=meckagan/backend:${{ github.sha }} -n kosmate
+          $sha = "${{ github.sha }}".Substring(0, 7)
 
-          if ($LASTEXITCODE -ne 0) {
-            throw "Backend deployment update failed!"
+          # Bersihkan Deployment lama jika masih ada (migrasi mulus ke StatefulSet berbasis Pod DNS)
+          kubectl delete deployment frontend backend postgres -n kosmate --ignore-not-found
+
+          # Terapkan seluruh manifest Kubernetes (Namespace, Secret fallback, Database, Backend+HPA, Frontend, Ingress)
+          kubectl apply -f k8s/namespace.yaml
+
+          $existingSecret = kubectl get secret postgres-secret -n kosmate --ignore-not-found
+          if (-not $existingSecret) {
+            kubectl create secret generic postgres-secret -n kosmate `
+              --from-literal=POSTGRES_DB=kosmate_db `
+              --from-literal=POSTGRES_USER=kosmate `
+              --from-literal=POSTGRES_PASSWORD=kosmate_secret
           }
 
-      - name: Deploy Frontend
+          kubectl apply -f k8s/database/
+          kubectl apply -f k8s/backend/
+          kubectl apply -f k8s/frontend/
+          kubectl apply -f k8s/ingress.yaml
+
+          # Update StatefulSet ke image commit SHA terbaru untuk memicu Rolling Update
+          kubectl set image statefulset/backend backend=kosmate-backend:$sha -n kosmate
+          kubectl set image statefulset/frontend frontend=kosmate-frontend:$sha -n kosmate
+
+      - name: 4. Verify Zero-Downtime Rollout & Pod DNS Status
         shell: powershell
         run: |
-          kubectl set image deployment/frontend frontend=meckagan/frontend:${{ github.sha }} -n kosmate
+          kubectl rollout status statefulset/postgres -n kosmate --timeout=180s
+          if ($LASTEXITCODE -ne 0) { throw "Postgres StatefulSet rollout failed!" }
 
-          if ($LASTEXITCODE -ne 0) {
-            throw "Frontend deployment update failed!"
-          }
+          kubectl rollout status statefulset/backend -n kosmate --timeout=180s
+          if ($LASTEXITCODE -ne 0) { throw "Backend StatefulSet rollout failed!" }
 
-      - name: Verify Kubernetes Rollout
-        shell: powershell
-        run: |
-          kubectl rollout status deployment/backend -n kosmate --timeout=180s
+          kubectl rollout status statefulset/frontend -n kosmate --timeout=180s
+          if ($LASTEXITCODE -ne 0) { throw "Frontend StatefulSet rollout failed!" }
 
-          if ($LASTEXITCODE -ne 0) {
-            throw "Backend rollout failed!"
-          }
-
-          kubectl rollout status deployment/frontend -n kosmate --timeout=180s
-
-          if ($LASTEXITCODE -ne 0) {
-            throw "Frontend rollout failed!"
-          }
-
-          kubectl get deployments -n kosmate
+          Write-Host "`n=== Kubernetes StatefulSets, Pods (DNS), Services & HPA ==="
+          kubectl get statefulsets,pods,svc,hpa,ingress -n kosmate -o wide

@@ -1,3 +1,22 @@
+# Headless Service untuk memberikan identitas DNS individual pada setiap Pod Backend:
+# backend-0.backend-headless.kosmate.svc.cluster.local, backend-1.backend-headless.kosmate.svc.cluster.local, dst.
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-headless
+  namespace: kosmate
+spec:
+  clusterIP: None
+  selector:
+    app: backend
+  ports:
+    - name: http
+      port: 5000
+      targetPort: 5000
+      protocol: TCP
+---
+# ClusterIP Service untuk load-balancing trafik antar-Pod Backend via CoreDNS FQDN:
+# backend.kosmate.svc.cluster.local
 apiVersion: v1
 kind: Service
 metadata:

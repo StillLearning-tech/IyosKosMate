@@ -137,27 +137,27 @@ export default function MaintenancePage() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Laporan Perbaikan</h1>
-          <p className="text-sm text-slate-500">Kelola keluhan kerusakan fasilitas kos, penugasan teknisi, dan pembaruan status pengerjaan.</p>
+          <h1 className="text-2xl font-bold tracking-tight text-stone-900">Laporan Perbaikan</h1>
+          <p className="text-sm text-stone-500">Kelola keluhan kerusakan fasilitas kos, penugasan teknisi, dan pembaruan status pengerjaan.</p>
         </div>
         <button
           onClick={handleOpenAdd}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold shadow-xs transition"
+          className="inline-flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-sm font-semibold shadow-xs transition"
         >
           <Plus className="w-4 h-4" /> Buat Tiket Perbaikan
         </button>
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row gap-3 justify-between items-center">
+      <div className="bg-white p-4 rounded-xl border border-stone-200/80 shadow-xs flex flex-col md:flex-row gap-3 justify-between items-center">
         <div className="relative w-full md:w-80">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
           <input
             type="text"
             placeholder="Cari keluhan, penghuni, atau kamar..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+            className="w-full pl-9 pr-4 py-2 border border-stone-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600"
           />
         </div>
 
@@ -169,8 +169,8 @@ export default function MaintenancePage() {
               onClick={() => setFilterStatus(status)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition ${
                 filterStatus === status
-                  ? 'bg-indigo-600 text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  ? 'bg-brand-600 text-white'
+                  : 'bg-sand-100 text-stone-600 hover:bg-stone-200'
               }`}
             >
               {status}
@@ -180,10 +180,10 @@ export default function MaintenancePage() {
       </div>
 
       {/* Maintenance Table */}
-      <div className="bg-white rounded-xl border border-slate-200/80 shadow-xs overflow-hidden">
+      <div className="bg-white rounded-xl border border-stone-200/80 shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm text-slate-600">
-            <thead className="bg-slate-50 text-xs uppercase font-semibold text-slate-500 border-b border-slate-200">
+          <table className="w-full text-left text-sm text-stone-600">
+            <thead className="bg-sand-50 text-xs uppercase font-semibold text-stone-500 border-b border-stone-200">
               <tr>
                 <th className="px-6 py-3.5">Judul & Masalah</th>
                 <th className="px-6 py-3.5">Pelapor & Kamar</th>
@@ -193,40 +193,40 @@ export default function MaintenancePage() {
                 <th className="px-6 py-3.5 text-right">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-stone-100">
               {loading ? (
                 <tr>
-                  <td colSpan="6" className="px-6 py-8 text-center text-slate-400">
+                  <td colSpan="6" className="px-6 py-8 text-center text-stone-400">
                     Memuat data perbaikan...
                   </td>
                 </tr>
               ) : tickets.length === 0 ? (
                 <tr>
-                  <td colSpan="6" className="px-6 py-8 text-center text-slate-400">
+                  <td colSpan="6" className="px-6 py-8 text-center text-stone-400">
                     Tidak ada laporan perbaikan yang ditemukan.
                   </td>
                 </tr>
               ) : (
                 tickets.map((t) => (
-                  <tr key={t.id} className="hover:bg-slate-50/70 transition">
+                  <tr key={t.id} className="hover:bg-sand-50/70 transition">
                     <td className="px-6 py-4 max-w-xs">
-                      <div className="font-bold text-slate-900">{t.judul}</div>
-                      <div className="text-xs text-slate-500 line-clamp-2 mt-0.5">{t.deskripsi}</div>
+                      <div className="font-bold text-stone-900">{t.judul}</div>
+                      <div className="text-xs text-stone-500 line-clamp-2 mt-0.5">{t.deskripsi}</div>
                     </td>
                     <td className="px-6 py-4">
-                      <div className="font-semibold text-slate-900">{t.penghuni_nama}</div>
-                      <div className="text-xs text-indigo-600 font-medium">Kamar {t.nomor_kamar}</div>
+                      <div className="font-semibold text-stone-900">{t.penghuni_nama}</div>
+                      <div className="text-xs text-brand-700 font-medium">Kamar {t.nomor_kamar}</div>
                     </td>
-                    <td className="px-6 py-4 text-xs text-slate-500">
+                    <td className="px-6 py-4 text-xs text-stone-500">
                       {formatDate(t.tanggal_lapor)}
                     </td>
                     <td className="px-6 py-4">
                       <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
                         t.prioritas === 'Tinggi'
-                          ? 'bg-red-50 text-red-700 border border-red-200'
+                          ? 'bg-rose-50 text-rose-700 border border-rose-200'
                           : t.prioritas === 'Sedang'
                           ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                          : 'bg-blue-50 text-blue-700 border border-blue-200'
+                          : 'bg-sky-50 text-sky-700 border border-sky-200'
                       }`}>
                         {t.prioritas === 'Tinggi' && <AlertTriangle className="w-3 h-3" />}
                         {t.prioritas}
@@ -240,7 +240,7 @@ export default function MaintenancePage() {
                           t.status === 'Selesai'
                             ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                             : t.status === 'Diproses'
-                            ? 'bg-blue-50 text-blue-700 border-blue-200'
+                            ? 'bg-sky-50 text-sky-700 border-sky-200'
                             : 'bg-amber-50 text-amber-700 border-amber-200'
                         }`}
                       >
@@ -253,14 +253,14 @@ export default function MaintenancePage() {
                       <div className="flex items-center justify-end gap-2">
                         <button
                           onClick={() => handleOpenEdit(t)}
-                          className="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition"
+                          className="p-1.5 text-stone-500 hover:text-brand-700 hover:bg-brand-50 rounded-lg transition"
                           title="Edit Laporan"
                         >
                           <Edit2 className="w-4 h-4" />
                         </button>
                         <button
                           onClick={() => handleDelete(t.id, t.judul)}
-                          className="p-1.5 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
+                          className="p-1.5 text-stone-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition"
                           title="Hapus Laporan"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -277,15 +277,15 @@ export default function MaintenancePage() {
 
       {/* Modal Add/Edit */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
-          <div className="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-100 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/50">
-              <h3 className="font-bold text-slate-900">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/40 backdrop-blur-xs">
+          <div className="bg-white w-full max-w-md rounded-2xl shadow-xl border border-stone-100 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-stone-100 bg-sand-50/50">
+              <h3 className="font-bold text-stone-900">
                 {editingTicket ? 'Edit Laporan Perbaikan' : 'Buat Tiket Perbaikan'}
               </h3>
               <button
                 onClick={() => setIsModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
+                className="text-stone-400 hover:text-stone-600 p-1 rounded-lg"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -300,14 +300,14 @@ export default function MaintenancePage() {
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wider mb-1">
                   Pilih Penghuni Pelapor
                 </label>
                 <select
                   required
                   value={formData.penghuni_id}
                   onChange={(e) => setFormData({ ...formData, penghuni_id: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white"
+                  className="w-full px-3 py-2 border border-stone-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600 bg-white"
                 >
                   <option value="">-- Pilih Penghuni --</option>
                   {tenants.map((t) => (
@@ -319,7 +319,7 @@ export default function MaintenancePage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wider mb-1">
                   Judul Keluhan / Masalah
                 </label>
                 <input
@@ -328,12 +328,12 @@ export default function MaintenancePage() {
                   placeholder="Contoh: Lampu Kamar Mandi Mati"
                   value={formData.judul}
                   onChange={(e) => setFormData({ ...formData, judul: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                  className="w-full px-3 py-2 border border-stone-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wider mb-1">
                   Deskripsi Lengkap Kerusakan
                 </label>
                 <textarea
@@ -342,19 +342,19 @@ export default function MaintenancePage() {
                   placeholder="Jelaskan detail masalah atau letak kerusakan fasilitas..."
                   value={formData.deskripsi}
                   onChange={(e) => setFormData({ ...formData, deskripsi: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                  className="w-full px-3 py-2 border border-stone-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                  <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wider mb-1">
                     Prioritas
                   </label>
                   <select
                     value={formData.prioritas}
                     onChange={(e) => setFormData({ ...formData, prioritas: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white"
+                    className="w-full px-3 py-2 border border-stone-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600 bg-white"
                   >
                     <option value="Rendah">Rendah</option>
                     <option value="Sedang">Sedang</option>
@@ -363,13 +363,13 @@ export default function MaintenancePage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                  <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wider mb-1">
                     Status
                   </label>
                   <select
                     value={formData.status}
                     onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white"
+                    className="w-full px-3 py-2 border border-stone-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600 bg-white"
                   >
                     <option value="Menunggu">Menunggu</option>
                     <option value="Diproses">Diproses</option>
@@ -378,18 +378,18 @@ export default function MaintenancePage() {
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-4 border-t border-slate-100">
+              <div className="flex justify-end gap-2 pt-4 border-t border-stone-100">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 border border-slate-200 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50"
+                  className="px-4 py-2 border border-stone-200 rounded-xl text-sm font-medium text-stone-600 hover:bg-sand-50"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold shadow-xs disabled:opacity-50"
+                  className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-sm font-semibold shadow-xs disabled:opacity-50"
                 >
                   {submitting ? 'Menyimpan...' : 'Simpan Laporan'}
                 </button>

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'url';
 import { waitForDatabase, pool } from './config/db.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 
-import healthRoutes from './routes/healthRoutes.js';
+import healthRoutes, { metricsMiddleware } from './routes/healthRoutes.js';
 import dashboardRoutes from './routes/dashboardRoutes.js';
 import kamarRoutes from './routes/kamarRoutes.js';
 import penghuniRoutes from './routes/penghuniRoutes.js';
@@ -32,8 +32,9 @@ app.use(cors({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
+app.use(metricsMiddleware);
 
-// Microservice Probes
+// Microservice Probes & Prometheus Metrics
 app.use('/', healthRoutes);
 
 // Root API Endpoint (So visiting / doesn't show 404 Route Not Found)
@@ -66,7 +67,7 @@ const frontendDistPath = path.resolve(__dirname, '../../frontend/dist');
 if (fs.existsSync(frontendDistPath)) {
   app.use(express.static(frontendDistPath));
   app.get('*', (req, res, next) => {
-    if (req.path.startsWith('/api') || req.path === '/health' || req.path === '/ready') {
+    if (req.path.startsWith('/api') || req.path === '/health' || req.path === '/ready' || req.path === '/metrics') {
       return next();
     }
     res.sendFile(path.join(frontendDistPath, 'index.html'));

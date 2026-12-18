@@ -99,27 +99,27 @@ export default function KamarPage() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Data Kamar</h1>
-          <p className="text-sm text-slate-500">Kelola informasi kamar, tipe kamar, tarif sewa, dan status ketersediaan.</p>
+          <h1 className="text-2xl font-bold tracking-tight text-stone-900">Data Kamar</h1>
+          <p className="text-sm text-stone-500">Kelola informasi kamar, tipe kamar, tarif sewa, dan status ketersediaan.</p>
         </div>
         <button
           onClick={handleOpenAdd}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold shadow-xs transition"
+          className="inline-flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-sm font-semibold shadow-xs transition"
         >
           <Plus className="w-4 h-4" /> Tambah Kamar
         </button>
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row gap-3 justify-between items-center">
+      <div className="bg-white p-4 rounded-xl border border-stone-200/80 shadow-xs flex flex-col md:flex-row gap-3 justify-between items-center">
         <div className="relative w-full md:w-80">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
           <input
             type="text"
             placeholder="Cari nomor kamar atau tipe..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+            className="w-full pl-9 pr-4 py-2 border border-stone-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600"
           />
         </div>
 
@@ -131,8 +131,8 @@ export default function KamarPage() {
               onClick={() => setFilterStatus(status)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition ${
                 filterStatus === status
-                  ? 'bg-indigo-600 text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  ? 'bg-brand-600 text-white'
+                  : 'bg-sand-100 text-stone-600 hover:bg-stone-200'
               }`}
             >
               {status}
@@ -142,10 +142,10 @@ export default function KamarPage() {
       </div>
 
       {/* Rooms Table */}
-      <div className="bg-white rounded-xl border border-slate-200/80 shadow-xs overflow-hidden">
+      <div className="bg-white rounded-xl border border-stone-200/80 shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm text-slate-600">
-            <thead className="bg-slate-50 text-xs uppercase font-semibold text-slate-500 border-b border-slate-200">
+          <table className="w-full text-left text-sm text-stone-600">
+            <thead className="bg-sand-50 text-xs uppercase font-semibold text-stone-500 border-b border-stone-200">
               <tr>
                 <th className="px-6 py-3.5">Nomor Kamar</th>
                 <th className="px-6 py-3.5">Tipe Kamar</th>
@@ -154,34 +154,34 @@ export default function KamarPage() {
                 <th className="px-6 py-3.5 text-right">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-stone-100">
               {loading ? (
                 <tr>
-                  <td colSpan="5" className="px-6 py-8 text-center text-slate-400">
+                  <td colSpan="5" className="px-6 py-8 text-center text-stone-400">
                     Memuat data kamar...
                   </td>
                 </tr>
               ) : rooms.length === 0 ? (
                 <tr>
-                  <td colSpan="5" className="px-6 py-8 text-center text-slate-400">
+                  <td colSpan="5" className="px-6 py-8 text-center text-stone-400">
                     Tidak ada kamar yang sesuai dengan kriteria.
                   </td>
                 </tr>
               ) : (
                 rooms.map((room) => (
-                  <tr key={room.id} className="hover:bg-slate-50/70 transition">
-                    <td className="px-6 py-4 font-bold text-slate-900 flex items-center gap-2">
-                      <BedDouble className="w-4 h-4 text-indigo-500" />
+                  <tr key={room.id} className="hover:bg-sand-50/70 transition">
+                    <td className="px-6 py-4 font-bold text-stone-900 flex items-center gap-2">
+                      <BedDouble className="w-4 h-4 text-brand-600" />
                       {room.nomor_kamar}
                     </td>
                     <td className="px-6 py-4">{room.tipe}</td>
-                    <td className="px-6 py-4 font-semibold text-slate-900">{formatRupiah(room.harga)}</td>
+                    <td className="px-6 py-4 font-semibold text-stone-900">{formatRupiah(room.harga)}</td>
                     <td className="px-6 py-4">
                       <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${
                         room.status === 'Tersedia'
                           ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                           : room.status === 'Terisi'
-                          ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                          ? 'bg-sky-50 text-sky-700 border border-sky-200'
                           : 'bg-amber-50 text-amber-700 border border-amber-200'
                       }`}>
                         {room.status}
@@ -191,14 +191,14 @@ export default function KamarPage() {
                       <div className="flex items-center justify-end gap-2">
                         <button
                           onClick={() => handleOpenEdit(room)}
-                          className="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition"
+                          className="p-1.5 text-stone-500 hover:text-brand-700 hover:bg-brand-50 rounded-lg transition"
                           title="Edit Kamar"
                         >
                           <Edit2 className="w-4 h-4" />
                         </button>
                         <button
                           onClick={() => handleDelete(room.id, room.nomor_kamar)}
-                          className="p-1.5 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
+                          className="p-1.5 text-stone-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition"
                           title="Hapus Kamar"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -215,15 +215,15 @@ export default function KamarPage() {
 
       {/* Modal Add/Edit */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
-          <div className="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-100 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/50">
-              <h3 className="font-bold text-slate-900">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/40 backdrop-blur-xs">
+          <div className="bg-white w-full max-w-md rounded-2xl shadow-xl border border-stone-100 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-stone-100 bg-sand-50/50">
+              <h3 className="font-bold text-stone-900">
                 {editingRoom ? 'Edit Data Kamar' : 'Tambah Kamar Baru'}
               </h3>
               <button
                 onClick={() => setIsModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
+                className="text-stone-400 hover:text-stone-600 p-1 rounded-lg"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -238,7 +238,7 @@ export default function KamarPage() {
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wider mb-1">
                   Nomor Kamar
                 </label>
                 <input
@@ -247,12 +247,12 @@ export default function KamarPage() {
                   placeholder="Contoh: A-101"
                   value={formData.nomor_kamar}
                   onChange={(e) => setFormData({ ...formData, nomor_kamar: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                  className="w-full px-3 py-2 border border-stone-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wider mb-1">
                   Tipe Kamar
                 </label>
                 <input
@@ -261,12 +261,12 @@ export default function KamarPage() {
                   placeholder="Contoh: Deluxe AC / Standar Non-AC"
                   value={formData.tipe}
                   onChange={(e) => setFormData({ ...formData, tipe: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                  className="w-full px-3 py-2 border border-stone-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wider mb-1">
                   Harga Sewa / Bulan (Rp)
                 </label>
                 <input
@@ -277,18 +277,18 @@ export default function KamarPage() {
                   placeholder="1500000"
                   value={formData.harga}
                   onChange={(e) => setFormData({ ...formData, harga: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                  className="w-full px-3 py-2 border border-stone-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wider mb-1">
                   Status Kamar
                 </label>
                 <select
                   value={formData.status}
                   onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white"
+                  className="w-full px-3 py-2 border border-stone-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600 bg-white"
                 >
                   <option value="Tersedia">Tersedia</option>
                   <option value="Terisi">Terisi</option>
@@ -296,18 +296,18 @@ export default function KamarPage() {
                 </select>
               </div>
 
-              <div className="flex justify-end gap-2 pt-4 border-t border-slate-100">
+              <div className="flex justify-end gap-2 pt-4 border-t border-stone-100">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 border border-slate-200 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50"
+                  className="px-4 py-2 border border-stone-200 rounded-xl text-sm font-medium text-stone-600 hover:bg-sand-50"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold shadow-xs disabled:opacity-50"
+                  className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-sm font-semibold shadow-xs disabled:opacity-50"
                 >
                   {submitting ? 'Menyimpan...' : 'Simpan Kamar'}
                 </button>

@@ -158,20 +158,20 @@ export default function PembayaranPage() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Data Pembayaran</h1>
-          <p className="text-sm text-slate-500">Pantau tagihan bulanan kos, histori penerimaan uang sewa, dan status pelunasan.</p>
+          <h1 className="text-2xl font-bold tracking-tight text-stone-900">Data Pembayaran</h1>
+          <p className="text-sm text-stone-500">Pantau tagihan bulanan kos, histori penerimaan uang sewa, dan status pelunasan.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button
             onClick={handleExportCsv}
             disabled={loading || payments.length === 0}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold shadow-xs transition disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl text-sm font-semibold shadow-xs transition disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Download className="w-4 h-4" /> Export CSV
           </button>
           <button
             onClick={handleOpenAdd}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold shadow-xs transition"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-sm font-semibold shadow-xs transition"
           >
             <Plus className="w-4 h-4" /> Catat Tagihan / Pembayaran
           </button>
@@ -179,15 +179,15 @@ export default function PembayaranPage() {
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row gap-3 justify-between items-center">
+      <div className="bg-white p-4 rounded-xl border border-stone-200/80 shadow-xs flex flex-col md:flex-row gap-3 justify-between items-center">
         <div className="relative w-full md:w-80">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
           <input
             type="text"
             placeholder="Cari nama penghuni, kamar, atau periode..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+            className="w-full pl-9 pr-4 py-2 border border-stone-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600"
           />
         </div>
 
@@ -199,8 +199,8 @@ export default function PembayaranPage() {
               onClick={() => setFilterStatus(status)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition ${
                 filterStatus === status
-                  ? 'bg-indigo-600 text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  ? 'bg-brand-600 text-white'
+                  : 'bg-sand-100 text-stone-600 hover:bg-stone-200'
               }`}
             >
               {status}
@@ -210,10 +210,10 @@ export default function PembayaranPage() {
       </div>
 
       {/* Payments Table */}
-      <div className="bg-white rounded-xl border border-slate-200/80 shadow-xs overflow-hidden">
+      <div className="bg-white rounded-xl border border-stone-200/80 shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm text-slate-600">
-            <thead className="bg-slate-50 text-xs uppercase font-semibold text-slate-500 border-b border-slate-200">
+          <table className="w-full text-left text-sm text-stone-600">
+            <thead className="bg-sand-50 text-xs uppercase font-semibold text-stone-500 border-b border-stone-200">
               <tr>
                 <th className="px-6 py-3.5">Penghuni & Kamar</th>
                 <th className="px-6 py-3.5">Periode</th>
@@ -223,34 +223,34 @@ export default function PembayaranPage() {
                 <th className="px-6 py-3.5 text-right">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-stone-100">
               {loading ? (
                 <tr>
-                  <td colSpan="6" className="px-6 py-8 text-center text-slate-400">
+                  <td colSpan="6" className="px-6 py-8 text-center text-stone-400">
                     Memuat data pembayaran...
                   </td>
                 </tr>
               ) : payments.length === 0 ? (
                 <tr>
-                  <td colSpan="6" className="px-6 py-8 text-center text-slate-400">
+                  <td colSpan="6" className="px-6 py-8 text-center text-stone-400">
                     Tidak ada transaksi pembayaran yang ditemukan.
                   </td>
                 </tr>
               ) : (
                 payments.map((p) => (
-                  <tr key={p.id} className="hover:bg-slate-50/70 transition">
+                  <tr key={p.id} className="hover:bg-sand-50/70 transition">
                     <td className="px-6 py-4">
-                      <div className="font-bold text-slate-900">{p.penghuni_nama}</div>
-                      <div className="text-xs text-indigo-600 font-medium">Kamar {p.nomor_kamar}</div>
+                      <div className="font-bold text-stone-900">{p.penghuni_nama}</div>
+                      <div className="text-xs text-brand-700 font-medium">Kamar {p.nomor_kamar}</div>
                     </td>
-                    <td className="px-6 py-4 font-mono font-semibold text-slate-700">
+                    <td className="px-6 py-4 font-mono font-semibold text-stone-700">
                       {p.periode}
                     </td>
-                    <td className="px-6 py-4 font-bold text-slate-900">
+                    <td className="px-6 py-4 font-bold text-stone-900">
                       {formatRupiah(p.jumlah)}
                     </td>
-                    <td className="px-6 py-4 text-xs text-slate-500">
-                      {p.tanggal_bayar ? formatDate(p.tanggal_bayar) : <span className="text-slate-300 italic">Belum dibayar</span>}
+                    <td className="px-6 py-4 text-xs text-stone-500">
+                      {p.tanggal_bayar ? formatDate(p.tanggal_bayar) : <span className="text-stone-300 italic">Belum dibayar</span>}
                     </td>
                     <td className="px-6 py-4">
                       <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
@@ -267,7 +267,7 @@ export default function PembayaranPage() {
                         {p.status === 'Belum Lunas' && (
                           <button
                             onClick={() => handleQuickMarkPaid(p)}
-                            className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-2xs transition"
+                            className="px-2.5 py-1 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-xs font-semibold shadow-2xs transition"
                             title="Tandai Sudah Lunas"
                           >
                             Tandai Lunas
@@ -275,14 +275,14 @@ export default function PembayaranPage() {
                         )}
                         <button
                           onClick={() => handleOpenEdit(p)}
-                          className="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition"
+                          className="p-1.5 text-stone-500 hover:text-brand-700 hover:bg-brand-50 rounded-lg transition"
                           title="Edit Pembayaran"
                         >
                           <Edit2 className="w-4 h-4" />
                         </button>
                         <button
                           onClick={() => handleDelete(p.id)}
-                          className="p-1.5 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
+                          className="p-1.5 text-stone-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition"
                           title="Hapus Pembayaran"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -299,15 +299,15 @@ export default function PembayaranPage() {
 
       {/* Modal Add/Edit */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
-          <div className="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-100 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/50">
-              <h3 className="font-bold text-slate-900">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/40 backdrop-blur-xs">
+          <div className="bg-white w-full max-w-md rounded-2xl shadow-xl border border-stone-100 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-stone-100 bg-sand-50/50">
+              <h3 className="font-bold text-stone-900">
                 {editingPayment ? 'Edit Data Pembayaran' : 'Catat Tagihan / Pembayaran'}
               </h3>
               <button
                 onClick={() => setIsModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
+                className="text-stone-400 hover:text-stone-600 p-1 rounded-lg"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -322,7 +322,7 @@ export default function PembayaranPage() {
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wider mb-1">
                   Pilih Penghuni Kos
                 </label>
                 <select
@@ -337,7 +337,7 @@ export default function PembayaranPage() {
                       jumlah: selected?.harga_kamar || formData.jumlah,
                     });
                   }}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white"
+                  className="w-full px-3 py-2 border border-stone-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600 bg-white"
                 >
                   <option value="">-- Pilih Penghuni --</option>
                   {tenants.map((t) => (
@@ -349,7 +349,7 @@ export default function PembayaranPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wider mb-1">
                   Periode Tagihan (Tahun-Bulan)
                 </label>
                 <input
@@ -357,12 +357,12 @@ export default function PembayaranPage() {
                   required
                   value={formData.periode}
                   onChange={(e) => setFormData({ ...formData, periode: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white"
+                  className="w-full px-3 py-2 border border-stone-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600 bg-white"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wider mb-1">
                   Nominal Pembayaran (Rp)
                 </label>
                 <input
@@ -373,18 +373,18 @@ export default function PembayaranPage() {
                   placeholder="1500000"
                   value={formData.jumlah}
                   onChange={(e) => setFormData({ ...formData, jumlah: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                  className="w-full px-3 py-2 border border-stone-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wider mb-1">
                   Status Pembayaran
                 </label>
                 <select
                   value={formData.status}
                   onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white"
+                  className="w-full px-3 py-2 border border-stone-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600 bg-white"
                 >
                   <option value="Belum Lunas">Belum Lunas</option>
                   <option value="Lunas">Lunas</option>
@@ -393,30 +393,30 @@ export default function PembayaranPage() {
 
               {formData.status === 'Lunas' && (
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                  <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wider mb-1">
                     Tanggal Pembayaran
                   </label>
                   <input
                     type="date"
                     value={formData.tanggal_bayar || new Date().toISOString().slice(0, 10)}
                     onChange={(e) => setFormData({ ...formData, tanggal_bayar: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white"
+                    className="w-full px-3 py-2 border border-stone-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600 bg-white"
                   />
                 </div>
               )}
 
-              <div className="flex justify-end gap-2 pt-4 border-t border-slate-100">
+              <div className="flex justify-end gap-2 pt-4 border-t border-stone-100">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 border border-slate-200 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50"
+                  className="px-4 py-2 border border-stone-200 rounded-xl text-sm font-medium text-stone-600 hover:bg-sand-50"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold shadow-xs disabled:opacity-50"
+                  className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-sm font-semibold shadow-xs disabled:opacity-50"
                 >
                   {submitting ? 'Menyimpan...' : 'Simpan Pembayaran'}
                 </button>
