@@ -11,5 +11,8 @@ Thumbs.db
 # Docker image archives
 *.tar
 
+# Microsoft Word temporary lock files
+~$*
+
 # Kubernetes secrets
 k8s/database/database-secret.yaml

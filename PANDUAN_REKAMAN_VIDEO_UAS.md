@@ -17,26 +17,20 @@ git push origin main
 ```
 *(Tunggu ~3 menit sampai pipeline pendahuluan ini selesai hijau dan replika backend tenang kembali ke 2 Pod: `backend-0` & `backend-1`).*
 
-### 2. Pastikan Klaster Sehat & Beban di Posisi Normal (2 Replika Backend)
+### 2. Nyalakan Seluruh Program Sekaligus dengan 1 Klik (`JALANKAN_SEMUA_KOSMATE.bat`)
+Tidak perlu mengetik banyak perintah manual lagi! Cukup klik 2x file **`JALANKAN_SEMUA_KOSMATE.bat`** di folder project (atau jalankan di terminal):
 ```powershell
-kubectl scale deployment/load-generator --replicas=0 -n kosmate
-kubectl get pods -n kosmate
-kubectl get pods -n monitoring
+.\JALANKAN_SEMUA_KOSMATE.bat
 ```
-Pastikan di namespace `kosmate` hanya ada **5 Pod** (`postgres-0`, `frontend-0`, `frontend-1`, `backend-0`, `backend-1`) semuanya `1/1 Running`, dan di `monitoring` semua Pod `Running`.
+File ini **otomatis mengurus semuanya dari awal sampai selesai**:
+1. Menyalakan **Docker Desktop** & menunggu Node Kubernetes `desktop-control-plane` berstatus `Ready`.
+2. Memulihkan **`metrics-server`** agar pembacaan CPU HPA langsung muncul (tidak `<unknown>/50%`) dan membersihkan Pod `load-generator` sisa.
+3. Memastikan **5 Pod inti KosMate** (`postgres-0`, `frontend-0`, `frontend-1`, `backend-0`, `backend-1`) serta Pod **Traefik, Prometheus, dan Grafana** semuanya `1/1 Running`.
+4. Menyalakan otomatis **3 jendela Port-Forward** di background (`http://localhost:8081`, `http://localhost:3000`, `http://localhost:9090`) dengan fitur *auto-reconnect*.
+5. Memasang otomatis **Datasource Prometheus** & **Dashboard 6-Panel `KosMate Kubernetes Monitoring`** ke Grafana beserta menampilkan **Username & Password login Grafana** di layar ringkasan.
+6. Menyalakan otomatis **`KosMate - GitHub Self-Hosted Runner`** (`Listening for Jobs`) dan membuka tab browser Web KosMate & Grafana.
 
-### 3. Nyalakan 3 Jendela Pendukung di Background
-1. **Jendela 1 (Port-Forward Web Traefik `:8081`)** — biarkan jalan & *minimize*:
-   ```powershell
-   .\start-kosmate-ingress.bat
-   ```
-2. **Jendela 2 (Port-Forward Grafana `:3000`, khusus Video 2)** — biarkan jalan & *minimize*:
-   ```powershell
-   kubectl port-forward service/grafana 3000:80 -n monitoring
-   ```
-3. **Jendela 3 (Self-Hosted GitHub Runner, khusus Video 2)** — pastikan jendela **`KosMate - GitHub Self-Hosted Runner`** terbuka dan bertuliskan `√ Connected to GitHub` & `Listening for Jobs` (kalau belum ada di taskbar, jalankan `.\start-kosmate-runner.bat`).
-
-### 4. Siapkan Tab Aplikasi yang Akan Ditampilkan
+### 3. Siapkan Tab Aplikasi yang Akan Ditampilkan
 - **Microsoft Word**: Buka file laporan final (`UAS_231111804_REVISI_FINAL.docx` / `UAS_231111804.docx`).
 - **VS Code**: Buka folder `IyosKosMate`, tekan `Ctrl + =` satu/dua kali agar huruf kode besar & jelas di rekaman.
 - **Browser**:

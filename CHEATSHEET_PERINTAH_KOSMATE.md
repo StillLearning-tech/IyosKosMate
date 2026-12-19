@@ -4,6 +4,28 @@ Dokumen ini berisi rangkuman lengkap seluruh perintah **Kubernetes (`kubectl`)**
 
 ---
 
+## ⚡ Cara Instan (1-Klik Menjalankan Semua Program Sampai Selesai)
+
+Tidak perlu membuka banyak terminal satu per satu lagi — cukup jalankan **1 file** berikut dari Windows Explorer (klik 2x) atau dari terminal VS Code:
+
+```powershell
+# Menyalakan SEMUA layanan otomatis dari awal sampai siap pakai:
+# (Docker Desktop -> Kubernetes -> Self-Heal Metrics-Server/HPA -> Pod KosMate ->
+#  Traefik/Prometheus/Grafana -> Port-Forward :8081/:3000/:9090 ->
+#  Auto-Import Dashboard Grafana 6-Panel -> GitHub Self-Hosted Runner -> Buka Browser)
+.\JALANKAN_SEMUA_KOSMATE.bat
+
+# Opsi tambahan via PowerShell (jika perlu):
+.\start-all-kosmate.ps1 -NoBrowser          # Jalankan semua tanpa membuka tab browser otomatis
+.\start-all-kosmate.ps1 -Rebuild            # Paksa build ulang image lokal & deploy ulang semua Pod
+.\start-all-kosmate.ps1 -RefreshDashboard   # Paksa timpa ulang dashboard 6-panel Grafana dari file backup JSON
+
+# Mematikan semua port-forward background (:8081, :3000, :9090) & mereset load-generator ke 0:
+.\MATIKAN_SEMUA_KOSMATE.bat
+```
+
+---
+
 ## 🗺️ Ringkasan Cepat Arsitektur & Resource Cluster
 
 | Komponen | Namespace | Nama Resource & Pod DNS | Port Cluster | Akses Lokal (Port-Forward) |
