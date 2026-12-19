@@ -18,15 +18,17 @@ chmod +x kosmate.sh
 # 2. Tahap Metrics & Monitoring (metrics-server + Prometheus :9090 + Grafana :3000 + auto-import dashboard 6-panel)
 ./kosmate.sh metrics
 
-# 3. Tahap Tes Fake Traffic & HPA (hajar target 8 app pod aktif: 1 postgres + 2 frontend + 5 backend, tetap menyala)
+# 3. Tahap Tes Fake Traffic & HPA (naik bertahap 5 -> 8 pod, tahan 30 detik, lalu otomatis turun kembali ke 5 pod normal)
 ./kosmate.sh hpa
-# Atau otomatis mati setelah menahan puncak N detik (contoh: tahan 120 detik setelah capai 8 pod)
-./kosmate.sh hpa 120 4
-# Matikan fake traffic kapan saja:
+# Atau mode hold (tetap menyala di puncak 8 pod sampai kamu matikan manual):
+./kosmate.sh hpa hold
 ./kosmate.sh hpa-stop
 
-# 4. Tahap CI/CD Lokal (validate compose -> npm test backend & frontend -> build tag Commit SHA -> rolling update Kind)
-./kosmate.sh cicd
+# 4. Tahap CI/CD Rolling Update (setelah ubah kode -> commit & push ke GitHub -> GitHub Actions selesai)
+./kosmate.sh cicd             # Cek status GitHub Actions -> build & rolling update backend + frontend ke Commit SHA terbaru
+./kosmate.sh cicd frontend    # Khusus rolling update frontend saja (lebih cepat saat cuma ubah frontend)
+./kosmate.sh cicd backend     # Khusus rolling update backend saja
+./kosmate.sh cicd --with-test # Jika ingin sekalian jalankan npm test lokal juga
 
 # --- Utilitas tambahan ---
 ./kosmate.sh all       # Jalankan berurutan: deploy -> metrics -> hpa

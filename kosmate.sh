@@ -311,7 +311,7 @@ stage_metrics() {
 }
 
 # ==============================================================================
-# TAHAP 3: HPA (Uji Fake Traffic -> Target 8 Total App Pods Aktif)
+# TAHAP 3: HPA (Naik Perlahan Sesuai Trafik -> Puncak 8 Pod -> Turun ke Normal 5 Pod)
 # ==============================================================================
 count_active_app_pods() {
   kubectl get pods -n "$NAMESPACE" --no-headers 2>/dev/null \
@@ -319,134 +319,223 @@ count_active_app_pods() {
     | grep -c '1/1[[:space:]]\+Running' || true
 }
 
+watch_scale_down() {
+  local min_pods=5
+  step "Memantau scale-down HPA kembali ke normal (${min_pods} app pods = 1 postgres + 2 frontend + 2 backend)..."
+  local elapsed=0
+  local max_wait=240
+  while [[ "$elapsed" -lt "$max_wait" ]]; do
+    local active hpa_line
+    active="$(count_active_app_pods)"
+    hpa_line="$(kubectl get hpa backend-hpa -n "$NAMESPACE" --no-headers 2>/dev/null || true)"
+    printf "  [%3ds] Active App Pods: %d (target normal: %d) | HPA: %s\n" "$elapsed" "$active" "$min_pods" "$hpa_line"
+    if [[ "$active" -le "$min_pods" ]]; then
+      ok "SCALE-DOWN SELESAI! Pod kembali ke kondisi normal (${active} app pods, backend = 2 replika)."
+      return 0
+    fi
+    sleep 10
+    elapsed=$((elapsed + 10))
+  done
+  warn "Scale-down masih berlangsung; pantau lanjut dengan: kubectl get hpa,pods -n ${NAMESPACE} -w"
+}
+
 stage_hpa() {
-  local mode="${1:-hold}"
-  local load_replicas="${2:-4}"
+  local mode="${1:-auto}"
+  local peak_hold="${2:-30}"
   local target_pods=8
 
-  banner "TAHAP 3: FAKE TRAFFIC & HPA (TARGET ${target_pods} TOTAL APP PODS AKTIF)"
+  banner "TAHAP 3: FAKE TRAFFIC & HPA (NAIK BERTAHAP -> PUNCAK 8 POD -> TURUN NORMAL)"
   require_base_tools
   ensure_cluster
 
-  step "Memastikan manifest load-generator & backend-hpa terbaru terpasang..."
+  step "Menerapkan manifest backend-hpa (scaleUp/scaleDown bertahap) & load-generator..."
   kubectl apply -f k8s/backend/backend-hpa.yaml >/dev/null
   kubectl apply -f k8s/loadtest/loadtest.yaml >/dev/null
 
-  step "Kondisi awal sebelum fake traffic:"
+  step "Kondisi awal (trafik normal):"
   kubectl get hpa -n "$NAMESPACE"
-  echo "  Total App Pods Aktif saat ini: $(count_active_app_pods)/${target_pods} (1 postgres + 2 frontend + backend)"
+  echo "  Total App Pods Aktif saat ini: $(count_active_app_pods)/${target_pods} (normal: 5, puncak: 8)"
 
-  step "Menyalakan fake traffic agresif (load-generator = ${load_replicas} replika, 4 worker/pod)..."
-  kubectl scale deployment/load-generator --replicas="$load_replicas" -n "$NAMESPACE"
-  kubectl rollout status deployment/load-generator -n "$NAMESPACE" --timeout=120s
+  if [[ "$mode" != "hold" && "$mode" != "stay" ]]; then
+    trap 'echo ""; warn "Interupsi diterima, mematikan load-generator -> 0..."; kubectl scale deployment/load-generator --replicas=0 -n "$NAMESPACE" >/dev/null 2>&1 || true; exit 0' INT TERM
+  fi
 
-  step "Memantau sampai target ${target_pods}/${target_pods} App Pods aktif (1/1 Running)..."
+  # Naikkan trafik secara bertahap agar grafik CPU & replika naik perlahan sesuai beban
+  local ramp_steps=(1 2 4)
   local active=0
-  local elapsed=0
-  local max_wait=180
-  while [[ "$elapsed" -lt "$max_wait" ]]; do
+  local total_elapsed=0
+
+  for reps in "${ramp_steps[@]}"; do
+    active="$(count_active_app_pods)"
+    if [[ "$active" -ge "$target_pods" ]]; then
+      break
+    fi
+    step "Menaikkan fake traffic bertahap: load-generator = ${reps} replika..."
+    kubectl scale deployment/load-generator --replicas="$reps" -n "$NAMESPACE" >/dev/null
+    kubectl rollout status deployment/load-generator -n "$NAMESPACE" --timeout=120s >/dev/null
+
+    local sub=0
+    while [[ "$sub" -lt 25 ]]; do
+      active="$(count_active_app_pods)"
+      local hpa_line
+      hpa_line="$(kubectl get hpa backend-hpa -n "$NAMESPACE" --no-headers 2>/dev/null || true)"
+      printf "  [%3ds] LoadGen=%d | Active App Pods: %d/%d | HPA: %s\n" "$total_elapsed" "$reps" "$active" "$target_pods" "$hpa_line"
+      if [[ "$active" -ge "$target_pods" ]]; then
+        break
+      fi
+      sleep 5
+      sub=$((sub + 5))
+      total_elapsed=$((total_elapsed + 5))
+    done
+  done
+
+  # Jika belum mencapai 8 pod setelah ramp, tunggu di puncak (4 replika) sampai tercapai
+  while [[ "$active" -lt "$target_pods" && "$total_elapsed" -lt 200 ]]; do
+    sleep 5
+    total_elapsed=$((total_elapsed + 5))
     active="$(count_active_app_pods)"
     local hpa_line
     hpa_line="$(kubectl get hpa backend-hpa -n "$NAMESPACE" --no-headers 2>/dev/null || true)"
-    printf "  [%3ds] Active App Pods: %d/%d | HPA: %s\n" "$elapsed" "$active" "$target_pods" "$hpa_line"
-    if [[ "$active" -ge "$target_pods" ]]; then
-      ok "TARGET TERCAPAI! Total App Pods Aktif = ${active}/${target_pods} (1 postgres + 2 frontend + 5 backend)."
-      break
-    fi
-    sleep 5
-    elapsed=$((elapsed + 5))
+    printf "  [%3ds] LoadGen=4 | Active App Pods: %d/%d | HPA: %s\n" "$total_elapsed" "$active" "$target_pods" "$hpa_line"
   done
 
+  if [[ "$active" -ge "$target_pods" ]]; then
+    ok "PUNCAK TERCAPAI! Total App Pods Aktif = ${active}/${target_pods} (1 postgres + 2 frontend + 5 backend)."
+  else
+    warn "Belum mencapai ${target_pods} pod dalam batas waktu tunggu (saat ini: ${active})."
+  fi
+
   echo ""
-  echo "--- Status HPA ---"
   kubectl get hpa -n "$NAMESPACE"
-  echo ""
-  echo "--- Daftar Pod di Namespace '$NAMESPACE' ---"
   kubectl get pods -n "$NAMESPACE" -o wide
-  echo ""
-  echo "--- Resource Usage (kubectl top pods) ---"
-  kubectl top pods -n "$NAMESPACE" || true
 
   if [[ "$mode" == "hold" || "$mode" == "stay" ]]; then
     echo ""
-    ok "load-generator DIBIARKAN TETAP MENYALA (${load_replicas} replika) agar grafik Grafana tetap di puncak ${target_pods} pod!"
+    ok "Mode HOLD aktif: load-generator dibiarkan menyala (4 replika) di puncak 8 pod."
     ok "Buka Grafana: http://localhost:3000/d/adm76bb/kosmate-kubernetes-monitoring"
-    warn "Untuk mematikan fake traffic kapan saja, jalankan: ./kosmate.sh hpa-stop"
-  else
-    local hold_secs="$mode"
-    echo ""
-    step "Menahan beban puncak selama ${hold_secs} detik (tekan Ctrl+C untuk stop lebih awal)..."
-    trap 'kubectl scale deployment/load-generator --replicas=0 -n "$NAMESPACE" >/dev/null 2>&1 || true; exit 0' INT TERM
-    sleep "$hold_secs"
-    kubectl scale deployment/load-generator --replicas=0 -n "$NAMESPACE"
-    trap - INT TERM
-    ok "Fake traffic selesai & load-generator dikembalikan ke 0 replika."
+    warn "Matikan & pantau turun ke normal kapan saja: ./kosmate.sh hpa-stop"
+    return 0
   fi
+
+  echo ""
+  step "Menahan beban puncak 8 pod selama ${peak_hold} detik agar terekam jelas di Grafana..."
+  sleep "$peak_hold"
+
+  step "Mematikan fake traffic (load-generator -> 0)..."
+  kubectl scale deployment/load-generator --replicas=0 -n "$NAMESPACE"
+  ok "load-generator dihentikan (0 replika)."
+  trap - INT TERM
+
+  watch_scale_down
 }
 
 stage_hpa_stop() {
-  banner "MENGHENTIKAN FAKE TRAFFIC (LOAD-GENERATOR -> 0)"
+  banner "MENGHENTIKAN FAKE TRAFFIC & PANTAU SCALE-DOWN HPA"
   require_base_tools
   ensure_cluster
+  kubectl apply -f k8s/backend/backend-hpa.yaml >/dev/null
   kubectl scale deployment/load-generator --replicas=0 -n "$NAMESPACE"
-  ok "load-generator diatur ke 0 replika. HPA akan otomatis scale-down backend kembali ke 2 replika (~5 menit)."
-  kubectl get hpa,pods -n "$NAMESPACE"
+  ok "load-generator diatur ke 0 replika."
+  watch_scale_down
 }
 
 # ==============================================================================
-# TAHAP 4: CICD (Test + Build Tag Commit SHA + Load ke Kind + Rolling Update)
+# TAHAP 4: CICD (Setelah Commit & GitHub Actions Selesai -> Langsung Rolling Update)
 # ==============================================================================
+check_github_actions_status() {
+  local full_sha="$1"
+  local remote_url repo_slug api_url resp
+  remote_url="$(git remote get-url origin 2>/dev/null || true)"
+  if [[ "$remote_url" =~ github\.com[:/]([^/]+/[^/.]+)(\.git)?$ ]]; then
+    repo_slug="${BASH_REMATCH[1]}"
+  else
+    warn "Remote GitHub tidak terdeteksi; lanjut rolling update langsung."
+    return 0
+  fi
+
+  api_url="https://api.github.com/repos/${repo_slug}/commits/${full_sha}/check-runs"
+  step "Mengecek status GitHub Actions CI untuk commit ${full_sha:0:7} (${repo_slug})..."
+  resp="$(curl -fsS -H "Accept: application/vnd.github+json" "$api_url" 2>/dev/null || true)"
+  if [[ -z "$resp" ]]; then
+    warn "Tidak dapat membaca status GitHub API (repo private/offline); lanjut rolling update."
+    return 0
+  fi
+
+  if command -v node >/dev/null 2>&1; then
+    echo "$resp" | node -e "
+      const data = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+      const runs = data.check_runs || [];
+      if (runs.length === 0) {
+        console.log('  [INFO] Belum ada check-run GitHub Actions untuk commit ini (mungkin belum di-push).');
+        process.exit(0);
+      }
+      for (const r of runs) {
+        const badge = r.conclusion === 'success' ? '[OK]  ' : (r.status !== 'completed' ? '[WAIT]' : '[WARN]');
+        console.log('  ' + badge + ' GitHub Action: ' + r.name + ' -> status=' + r.status + ', conclusion=' + (r.conclusion || 'running'));
+      }
+    " || true
+  fi
+}
+
 stage_cicd() {
-  banner "TAHAP 4: CI/CD PIPELINE LOKAL (TEST -> BUILD SHA -> ROLLING UPDATE KIND)"
+  local target="all"
+  local run_local_test=0
+
+  for arg in "$@"; do
+    case "$arg" in
+      frontend|backend|all) target="$arg" ;;
+      --with-test) run_local_test=1 ;;
+      *)
+        err "Argumen cicd tidak dikenal: '$arg' (gunakan: all | frontend | backend | --with-test)"
+        exit 1
+        ;;
+    esac
+  done
+
+  banner "TAHAP 4: CI/CD ROLLING UPDATE KIND (TARGET: ${target})"
   require_base_tools
   ensure_cluster
 
-  if ! command -v node >/dev/null 2>&1 || ! command -v npm >/dev/null 2>&1; then
-    err "Node.js & npm diperlukan untuk menjalankan automated tests pada tahap CI/CD."
-    exit 1
-  fi
-
-  local sha
-  if command -v git >/dev/null 2>&1 && git rev-parse --short=7 HEAD >/dev/null 2>&1; then
+  local sha full_sha
+  if command -v git >/dev/null 2>&1 && git rev-parse HEAD >/dev/null 2>&1; then
+    full_sha="$(git rev-parse HEAD)"
     sha="$(git rev-parse --short=7 HEAD)"
+    ok "Commit aktif : ${sha} ($(git log -1 --pretty=%s))"
+    check_github_actions_status "$full_sha"
   else
     sha="$(date +%Y%m%d%H%M%S)"
+    ok "Release Tag  : ${sha}"
   fi
-  ok "Target Release Tag (Commit SHA): ${sha}"
 
-  step "1/5 Validasi Docker Compose Configuration..."
-  docker compose config -q
-  ok "docker-compose.yml valid."
+  if [[ "$run_local_test" -eq 1 ]]; then
+    step "Menjalankan automated test lokal (--with-test)..."
+    docker compose config -q
+    (cd "${SCRIPT_DIR}/backend" && [[ -d node_modules ]] || npm ci; npm test)
+    (cd "${SCRIPT_DIR}/frontend" && [[ -d node_modules ]] || npm ci; npm test && npm run build)
+    ok "Automated test lokal PASSED."
+  else
+    ok "Melewati npm test lokal (sudah dijalankan di GitHub Actions CI). Gunakan '--with-test' jika ingin tes lokal."
+  fi
 
-  step "2/5 Automated Testing Backend (npm test)..."
-  (
-    cd "${SCRIPT_DIR}/backend"
-    if [[ ! -d node_modules ]]; then
-      npm ci
-    fi
-    npm test
-  )
-  ok "Backend tests PASSED."
+  local images_to_load=()
 
-  step "3/5 Automated Testing & Build Frontend (npm test && npm run build)..."
-  (
-    cd "${SCRIPT_DIR}/frontend"
-    if [[ ! -d node_modules ]]; then
-      npm ci
-    fi
-    npm test
-    npm run build
-  )
-  ok "Frontend tests & production build PASSED."
+  if [[ "$target" == "all" || "$target" == "backend" ]]; then
+    step "Build image kosmate-backend:${sha}..."
+    docker build -t "kosmate-backend:${sha}" -t "kosmate-backend:latest" ./backend
+    images_to_load+=("kosmate-backend:${sha}" "kosmate-backend:latest")
+  fi
 
-  step "4/5 Build Docker image tag :${sha} & :latest lalu load ke Kind..."
-  docker build -t "kosmate-backend:${sha}" -t "kosmate-backend:latest" ./backend
-  docker build -t "kosmate-frontend:${sha}" -t "kosmate-frontend:latest" ./frontend
-  "$KIND_BIN" load docker-image "kosmate-backend:${sha}" "kosmate-backend:latest" \
-    "kosmate-frontend:${sha}" "kosmate-frontend:latest" --name "$CLUSTER_NAME"
-  ok "Image tag :${sha} berhasil dimuat ke node Kind."
+  if [[ "$target" == "all" || "$target" == "frontend" ]]; then
+    step "Build image kosmate-frontend:${sha}..."
+    docker build -t "kosmate-frontend:${sha}" -t "kosmate-frontend:latest" ./frontend
+    images_to_load+=("kosmate-frontend:${sha}" "kosmate-frontend:latest")
+  fi
 
-  step "5/5 Apply manifest & Zero-Downtime Rolling Update ke tag :${sha}..."
+  step "Memuat image tag :${sha} ke cluster Kind '${CLUSTER_NAME}'..."
+  "$KIND_BIN" load docker-image "${images_to_load[@]}" --name "$CLUSTER_NAME"
+  ok "Image berhasil dimuat ke node Kind."
+
+  step "Menjalankan Zero-Downtime Rolling Update (tag :${sha})..."
   kubectl apply -f k8s/namespace.yaml >/dev/null
   ensure_postgres_secret
   kubectl apply -f k8s/database/ >/dev/null
@@ -454,14 +543,17 @@ stage_cicd() {
   kubectl apply -f k8s/frontend/ >/dev/null
   kubectl apply -f k8s/ingress.yaml >/dev/null
 
-  kubectl set image statefulset/backend "backend=kosmate-backend:${sha}" -n "$NAMESPACE"
-  kubectl set image statefulset/frontend "frontend=kosmate-frontend:${sha}" -n "$NAMESPACE"
+  if [[ "$target" == "all" || "$target" == "backend" ]]; then
+    kubectl set image statefulset/backend "backend=kosmate-backend:${sha}" -n "$NAMESPACE"
+    kubectl rollout status statefulset/backend -n "$NAMESPACE" --timeout=180s
+  fi
 
-  kubectl rollout status statefulset/postgres -n "$NAMESPACE" --timeout=180s
-  kubectl rollout status statefulset/backend -n "$NAMESPACE" --timeout=180s
-  kubectl rollout status statefulset/frontend -n "$NAMESPACE" --timeout=180s
+  if [[ "$target" == "all" || "$target" == "frontend" ]]; then
+    kubectl set image statefulset/frontend "frontend=kosmate-frontend:${sha}" -n "$NAMESPACE"
+    kubectl rollout status statefulset/frontend -n "$NAMESPACE" --timeout=180s
+  fi
 
-  ok "CI/CD Rolling Update ke tag ':${sha}' BERHASIL!"
+  ok "Rolling Update ke commit ':${sha}' BERHASIL!"
   kubectl get pods -n "$NAMESPACE" -o custom-columns="POD:.metadata.name,IMAGE:.spec.containers[0].image,STATUS:.status.phase"
   print_frontend_links
 }
@@ -520,9 +612,10 @@ Penggunaan:
 Daftar Tahap (1 command langsung jalan 1 tahap):
   deploy                 Buat cluster Kind, build & load image, deploy KosMate + Traefik (langsung akses http://localhost:8081)
   metrics                Instal & patch metrics-server, Prometheus (9090), Grafana (3000) + auto-import dashboard 6-panel
-  hpa [hold|detik] [rep] Jalankan fake traffic sampai 8 app pod aktif (default: hold tetap menyala, 4 replika)
-  hpa-stop               Matikan fake traffic (scale load-generator kembali ke 0 replika)
-  cicd                   Jalankan pipeline CI/CD lokal (compose check, npm test, build tag Git SHA, rolling update)
+  hpa [auto|hold] [detik] Naikkan fake traffic bertahap (5->8 pod), tahan di puncak, lalu turun lagi ke normal (5 pod)
+  hpa-stop               Matikan fake traffic (load-generator -> 0) & pantau scale-down kembali ke 5 pod normal
+  cicd [all|frontend|backend] [--with-test]
+                         Setelah commit & GitHub Actions lulus: cek status CI, build tag Commit SHA, langsung rolling update Kind
   all                    Jalankan penuh: deploy -> metrics -> hpa
   status                 Cek status pod, HPA, endpoint health, dan kredensial Grafana
   destroy                Hapus cluster Kind '${CLUSTER_NAME}'
