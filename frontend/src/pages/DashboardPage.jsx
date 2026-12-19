@@ -79,7 +79,7 @@ export default function DashboardPage({ setActiveTab }) {
             <span>Dashboard Operasional Hunian • Real-Time</span>
           </div>
           <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-white">
-            selamat Datang di Kos<span className="text-teal-300">Mate</span>
+            Welcome To Kost<span className="text-teal-300">Mate</span>
           </h1>
           <p className="text-slate-300 mt-1.5 text-sm md:text-base max-w-2xl leading-relaxed">
             Pantau kapasitas kamar, penghuni aktif, arus kas tagihan bulanan, serta progres penanganan fasilitas kos dalam satu portal profesional.
