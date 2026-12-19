@@ -13,6 +13,7 @@ spec:
       labels:
         app: load-generator
     spec:
+      terminationGracePeriodSeconds: 3
       containers:
         - name: load-generator
           image: curlimages/curl:8.12.1
@@ -21,16 +22,22 @@ spec:
             - /bin/sh
             - -c
             - |
-              while true; do
-                curl -fsS --max-time 5 \
-                  http://backend.kosmate.svc.cluster.local:5000/api/dashboard/stats \
-                  -o /dev/null || true
-                sleep 1
-              done
+              trap 'kill 0; exit 0' TERM INT QUIT
+              worker() {
+                while true; do
+                  curl -fsS --max-time 2 \
+                    http://backend.kosmate.svc.cluster.local:5000/api/dashboard/stats \
+                    -o /dev/null || true
+                done
+              }
+              worker &
+              worker &
+              worker &
+              wait
           resources:
             requests:
-              cpu: 10m
+              cpu: 20m
               memory: 16Mi
             limits:
-              cpu: 50m
-              memory: 32Mi
+              cpu: 150m
+              memory: 48Mi

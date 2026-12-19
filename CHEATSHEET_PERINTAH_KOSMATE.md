@@ -540,6 +540,25 @@ Alur otomatis di `.github/workflows/ci.yml` (tanpa perantara Docker Hub):
 1. **Stage 1 (`test`)**: Validasi `docker compose config`, jalankan `npm test` di `backend` & `frontend`, lalu verifikasi `npm run build` pada `frontend`.
 2. **Stage 2 (`deploy-to-kubernetes`)**: Self-hosted Windows runner memverifikasi koneksi API Kubernetes (`docker-desktop`), membangun image `kosmate-backend:<sha>` & `kosmate-frontend:<sha>` menggunakan Docker Engine lokal pada host klaster, mendaftarkannya langsung ke `containerd` Node Kubernetes (`desktop-control-plane`), menerapkan seluruh manifest StatefulSet & Pod DNS di `k8s/`, serta memverifikasi *zero-downtime rolling update*.
 
+### 🔎 Cara Membuktikan Deployment CI/CD Berhasil (Cek Tag Commit SHA & Digest Tanpa Docker Hub)
+```powershell
+# 1. Lihat kode 7-digit Commit SHA terakhir di Git (contoh: 6c40591)
+git log -n 2 --oneline
+
+# 2. Buktikan StatefulSet & Pod di Kubernetes sedang memakai tag Commit SHA tersebut!
+kubectl get statefulsets -n kosmate -o wide
+kubectl get pods -n kosmate -o custom-columns="POD:.metadata.name,IMAGE:.spec.containers[0].image,STATUS:.status.phase"
+
+# 3. Lihat daftar tag (:latest & :<sha>) langsung di gudang containerd Node Kubernetes (pengganti halaman Docker Hub)
+docker exec desktop-control-plane ctr -n k8s.io images ls | Select-String "kosmate"
+
+# 4. Lihat daftar tag (:latest & :<sha>) beserta waktu pembuatan di Docker Engine lokal
+docker images | Select-String "kosmate"
+
+# 5. Lihat Image & SHA256 Image ID yang sedang jalan di dalam Pod backend-0
+kubectl describe pod backend-0 -n kosmate | Select-String "Image"
+```
+
 ### Menjalankan Test Lokal Sebelum Push ke GitHub
 ```powershell
 # Test Backend
@@ -554,16 +573,18 @@ docker compose config
 
 ### Menyalakan Self-Hosted Runner di Windows (`C:\actions-runner`)
 ```powershell
-# Cara 1: Jalankan secara interaktif di terminal PowerShell / CMD
+# Opsi A (Sudah Aktif Otomatis!): Auto-start setiap laptop menyala & otomatis mati saat laptop shutdown
+.\setup-runner-autostart.ps1
+
+# (Jika UAS sudah selesai dan ingin mematikan fitur auto-start saat laptop hidup):
+.\setup-runner-autostart.ps1 -Disable
+
+# Opsi B: Jalankan manual lewat shortcut .bat di project (anti-bentrok jika sudah jalan)
+.\start-kosmate-runner.bat
+
+# Opsi C: Jalankan manual langsung dari folder runner
 cd C:\actions-runner
 .\run.cmd
-# (Tunggu sampai muncul tulisan: "Connected to GitHub" dan "Listening for Jobs")
-
-# Cara 2 (Opsional): Pasang sebagai Windows Service agar otomatis menyala saat laptop hidup
-# (Buka PowerShell -> Run as Administrator)
-cd C:\actions-runner
-.\svc.cmd install
-.\svc.cmd start
 ```
 
 ### Trigger Manual Test Self-Hosted Runner
