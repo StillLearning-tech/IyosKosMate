@@ -33,11 +33,12 @@ spec:
               worker &
               worker &
               worker &
+              worker &
               wait
           resources:
             requests:
-              cpu: 20m
+              cpu: 30m
               memory: 16Mi
             limits:
-              cpu: 150m
-              memory: 48Mi
+              cpu: 200m
+              memory: 64Mi

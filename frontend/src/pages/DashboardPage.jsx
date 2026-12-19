@@ -79,7 +79,7 @@ export default function DashboardPage({ setActiveTab }) {
             <span>Dashboard Operasional Hunian • Real-Time</span>
           </div>
           <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-white">
-            Selamat Datang di Kos<span className="text-teal-300">Mate</span>
+            Congrats Datang di Kos<span className="text-teal-300">Mate</span>
           </h1>
           <p className="text-slate-300 mt-1.5 text-sm md:text-base max-w-2xl leading-relaxed">
             Pantau kapasitas kamar, penghuni aktif, arus kas tagihan bulanan, serta progres penanganan fasilitas kos dalam satu portal profesional.
@@ -222,11 +222,10 @@ export default function DashboardPage({ setActiveTab }) {
                     </div>
                     <div className="text-right">
                       <p className="text-sm font-bold text-slate-900">{formatRupiah(p.jumlah)}</p>
-                      <span className={`inline-block mt-0.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
-                        p.status === 'Lunas'
+                      <span className={`inline-block mt-0.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${p.status === 'Lunas'
                           ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                           : 'bg-amber-50 text-amber-700 border-amber-200'
-                      }`}>
+                        }`}>
                         {p.status}
                       </span>
                     </div>
@@ -268,13 +267,12 @@ export default function DashboardPage({ setActiveTab }) {
                       </p>
                     </div>
                     <div className="text-right">
-                      <span className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
-                        m.status === 'Selesai'
+                      <span className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${m.status === 'Selesai'
                           ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                           : m.status === 'Diproses'
-                          ? 'bg-sky-50 text-sky-700 border-sky-200'
-                          : 'bg-amber-50 text-amber-700 border-amber-200'
-                      }`}>
+                            ? 'bg-sky-50 text-sky-700 border-sky-200'
+                            : 'bg-amber-50 text-amber-700 border-amber-200'
+                        }`}>
                         {m.status}
                       </span>
                     </div>
